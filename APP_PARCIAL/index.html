@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador del Cifrado de Hill</title>
+
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@300;400;500;600&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Tailwind custom config -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              950: '#0a1a0e',
+              900: '#0f2415',
+              800: '#162f1b',
+              700: '#1e4024',
+              600: '#245c2b',
+              500: '#2d7a38',
+              400: '#3a9e47',
+              300: '#5bbf68',
+              200: '#8ed698',
+              100: '#c4ecc9',
+              50:  '#eaf7ec',
+            },
+            emerald: {
+              DEFAULT: '#10b981',
+            }
+          },
+          fontFamily: {
+            display: ['"DM Serif Display"', 'serif'],
+            mono:    ['"JetBrains Mono"', 'monospace'],
+            sans:    ['Sora', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="bg-forest-950 text-white font-sans min-h-screen">
+
+  <!-- ═══════════════════════════════════════════════
+       HEADER
+  ════════════════════════════════════════════════ -->
+  <header class="relative overflow-hidden border-b border-forest-700/50">
+    <!-- Decorative grid background -->
+    <div class="absolute inset-0 grid-bg opacity-20 pointer-events-none"></div>
+    <!-- Glow -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-forest-400/10 blur-3xl rounded-full pointer-events-none"></div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center">
+      <!-- Badge -->
+      <div class="inline-flex items-center gap-2 bg-forest-800/60 border border-forest-600/40 rounded-full px-4 py-1.5 mb-5 text-forest-300 text-xs font-mono tracking-widest uppercase">
+        <span class="w-1.5 h-1.5 rounded-full bg-forest-400 animate-pulse"></span>
+        Criptografía Clásica · Álgebra Lineal
+      </div>
+
+      <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl text-white leading-tight mb-3">
+        Simulador Interactivo del<br/>
+        <span class="text-forest-300">Algoritmo de Hill</span>
+      </h1>
+      <p class="text-forest-200/70 text-base sm:text-lg font-light max-w-2xl mx-auto">
+        Cifrado y descifrado mediante matrices y aritmética modular —
+        cada operación matemática explicada paso a paso.
+      </p>
+
+      <!-- Nav tabs -->
+      <nav class="flex flex-wrap justify-center gap-2 mt-8">
+        <button onclick="showSection('app')"    id="tab-app"    class="tab-btn active">⚙ Simulador</button>
+        <button onclick="showSection('learn')"  id="tab-learn"  class="tab-btn">📐 Aprender</button>
+        <button onclick="showSection('history')" id="tab-history" class="tab-btn">📜 Historial</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════
+       MAIN CONTENT
+  ════════════════════════════════════════════════ -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+    <!-- ─── SECTION: SIMULADOR ─── -->
+    <section id="section-app" class="section-panel">
+
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+        <!-- ══ Panel Izquierdo: Configuración + Mensaje ══ -->
+        <div class="xl:col-span-1 flex flex-col gap-6">
+
+          <!-- Tarjeta: Matriz Clave -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-icon">🔑</span>
+              <h2 class="card-title">Matriz Clave</h2>
+            </div>
+
+            <!-- Selector de tamaño -->
+            <div class="mb-4">
+              <label class="label">Tamaño de la matriz</label>
+              <div class="flex gap-2">
+                <button id="btn-2x2" onclick="setMatrixSize(2)" class="size-btn active">2 × 2</button>
+                <button id="btn-3x3" onclick="setMatrixSize(3)" class="size-btn">3 × 3</button>
+              </div>
+            </div>
+
+            <!-- Generador de matriz dinámica -->
+            <div id="matrix-grid" class="flex flex-col items-center gap-2 mb-4"></div>
+
+            <!-- Info validación -->
+            <div id="matrix-info" class="matrix-info hidden"></div>
+
+            <!-- Botones preset -->
+            <div class="mt-3">
+              <label class="label">Ejemplos predefinidos</label>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="loadPreset('classic')"  class="preset-btn">Clásica 2×2</button>
+                <button onclick="loadPreset('secure')"   class="preset-btn">Segura 2×2</button>
+                <button onclick="loadPreset('matrix3')"  class="preset-btn">Ejemplo 3×3</button>
+                <button onclick="randomMatrix()"         class="preset-btn">🎲 Aleatoria</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjeta: Mensaje -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-icon">✉</span>
+              <h2 class="card-title">Mensaje</h2>
+            </div>
+
+            <div class="mb-4">
+              <label class="label">Modo de operación</label>
+              <div class="flex rounded-lg overflow-hidden border border-forest-600/40">
+                <button id="mode-encrypt" onclick="setMode('encrypt')" class="mode-btn active flex-1">🔒 Cifrar</button>
+                <button id="mode-decrypt" onclick="setMode('decrypt')" class="mode-btn flex-1">🔓 Descifrar</button>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="label" id="input-label">Texto plano</label>
+              <textarea
+                id="msg-input"
+                rows="4"
+                placeholder="Escribe tu mensaje aquí..."
+                class="w-full bg-forest-900/60 border border-forest-600/40 rounded-xl px-4 py-3 text-forest-100
+                       placeholder-forest-500 font-mono text-sm focus:outline-none focus:border-forest-400
+                       focus:ring-1 focus:ring-forest-400/30 resize-none transition"
+                oninput="onInputChange()"
+              ></textarea>
+              <div id="char-info" class="text-xs text-forest-400 mt-1 font-mono"></div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="flex flex-col gap-2">
+              <button id="btn-process" onclick="processMessage()" class="btn-primary">
+                <span id="btn-label">🔒 Cifrar Mensaje</span>
+              </button>
+              <button onclick="clearAll()" class="btn-secondary">🗑 Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ══ Panel Derecho: Resultado + Pasos ══ -->
+        <div class="xl:col-span-2 flex flex-col gap-6">
+
+          <!-- Resultado -->
+          <div id="result-card" class="card hidden">
+            <div class="card-header">
+              <span class="card-icon">✅</span>
+              <h2 class="card-title">Resultado</h2>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+              <div class="flex-1 w-full">
+                <div class="text-xs text-forest-400 font-mono mb-1" id="result-from-label">ORIGINAL</div>
+                <div id="result-original" class="font-mono text-forest-200 bg-forest-900/60 rounded-xl px-4 py-3 text-sm break-all border border-forest-700/30"></div>
+              </div>
+              <div class="text-forest-500 text-2xl">→</div>
+              <div class="flex-1 w-full">
+                <div class="text-xs text-forest-400 font-mono mb-1" id="result-to-label">RESULTADO</div>
+                <div id="result-output" class="font-mono text-forest-300 font-semibold bg-forest-800/60 rounded-xl px-4 py-3 text-sm break-all border border-forest-400/30 result-glow"></div>
+              </div>
+            </div>
+            <button onclick="copyResult()" class="mt-4 text-xs text-forest-400 hover:text-forest-200 font-mono transition">📋 Copiar resultado</button>
+          </div>
+
+          <!-- Barra de progreso -->
+          <div id="progress-bar-wrap" class="hidden">
+            <div class="flex justify-between text-xs text-forest-400 font-mono mb-2">
+              <span>Procesando pasos matemáticos...</span>
+              <span id="progress-label">0%</span>
+            </div>
+            <div class="h-1.5 bg-forest-800 rounded-full overflow-hidden">
+              <div id="progress-bar" class="h-full bg-gradient-to-r from-forest-500 to-forest-300 rounded-full transition-all duration-500" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Pasos matemáticos -->
+          <div id="steps-container" class="flex flex-col gap-4"></div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── SECTION: APRENDER ─── -->
+    <section id="section-learn" class="section-panel hidden">
+      <div class="mb-8 text-center">
+        <h2 class="font-display text-3xl text-forest-200 mb-2">¿Cómo funciona el Algoritmo de Hill?</h2>
+        <p class="text-forest-400 max-w-2xl mx-auto">Una guía visual y completa para entender cada componente del cifrado.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <div class="learn-card">
+          <div class="learn-icon">🧩</div>
+          <h3 class="learn-title">Cifrado por Bloques</h3>
+          <p class="learn-text">
+            Hill divide el mensaje en bloques de <em>n</em> letras, donde <em>n</em> es el tamaño de la matriz clave.
+            Cada bloque se trata como un vector columna y se multiplica por la matriz clave.
+            Esto lo diferencia de los cifrados simples donde cada letra se reemplaza individualmente.
+          </p>
+          <div class="learn-formula">Bloque = [l₁, l₂, ..., lₙ]ᵀ</div>
+        </div>
+
+        <div class="learn-card">
+          <div class="learn-icon">📊</div>
+          <h3 class="learn-title">Matrices Clave</h3>
+          <p class="learn-text">
+            La clave es una matriz cuadrada <em>n×n</em> de enteros.
+            Para que el cifrado sea reversible, la matriz debe ser invertible módulo 26,
+            lo que significa que su determinante debe ser coprimo con 26
+            (es decir, gcd(det(A), 26) = 1).
+          </p>
+          <div class="learn-formula">gcd(det(A), 26) = 1</div>
+        </div>
+
+        <div class="learn-card">
+          <div class="learn-icon">🔢</div>
+          <h3 class="learn-title">Aritmética Modular</h3>
+          <p class="learn-text">
+            Trabajamos en ℤ₂₆ (enteros módulo 26, como el alfabeto).
+            Toda operación se reduce al rango [0, 25].
+            El módulo 26 nos garantiza que siempre obtenemos una letra válida del alfabeto.
+          </p>
+          <div class="learn-formula">x mod 26 ∈ {0, 1, ..., 25}</div>
+        </div>
+
+        <div class="learn-card">
+          <div class="learn-icon">⚙</div>
+          <h3 class="learn-title">Proceso de Cifrado</h3>
+          <p class="learn-text">
+            1. Convertir letras a números (A=0…Z=25)<br/>
+            2. Formar vectores columna de tamaño <em>n</em><br/>
+            3. Multiplicar: <strong>C = A · P (mod 26)</strong><br/>
+            4. Convertir números resultantes a letras<br/>
+            El relleno con 'X' completa bloques incompletos.
+          </p>
+          <div class="learn-formula">C = A · P mod 26</div>
+        </div>
+
+        <div class="learn-card">
+          <div class="learn-icon">🔄</div>
+          <h3 class="learn-title">Proceso de Descifrado</h3>
+          <p class="learn-text">
+            Para descifrar se necesita la matriz inversa A⁻¹ módulo 26.
+            Esta se calcula usando la adjunta (transpuesta de cofactores) y el inverso modular del determinante.
+            Luego: <strong>P = A⁻¹ · C (mod 26)</strong>
+          </p>
+          <div class="learn-formula">P = A⁻¹ · C mod 26</div>
+        </div>
+
+        <div class="learn-card">
+          <div class="learn-icon">⚠</div>
+          <h3 class="learn-title">Limitaciones</h3>
+          <p class="learn-text">
+            Hill es vulnerable al análisis de texto plano conocido.
+            Con suficientes pares (texto plano / texto cifrado) puede romperse resolviendo un sistema lineal.
+            Hoy se usa solo con fines educativos, no en sistemas reales de seguridad.
+          </p>
+          <div class="learn-formula">Seguridad histórica ≠ Seguridad moderna</div>
+        </div>
+
+      </div>
+
+      <!-- Tabla del alfabeto -->
+      <div class="card mt-8">
+        <div class="card-header">
+          <span class="card-icon">🔤</span>
+          <h2 class="card-title">Tabla de Conversión Alfabeto → Número</h2>
+        </div>
+        <div id="alphabet-table" class="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-13 gap-1 mt-2"></div>
+      </div>
+
+      <!-- Ejemplo visual de multiplicación matricial -->
+      <div class="card mt-6">
+        <div class="card-header">
+          <span class="card-icon">✖</span>
+          <h2 class="card-title">Ejemplo: Multiplicación Matricial mod 26</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <div class="flex flex-wrap items-center gap-6 justify-center py-4 font-mono text-sm">
+            <div class="matrix-display">
+              <div class="matrix-bracket-l"></div>
+              <div class="grid grid-cols-2 gap-3 px-4">
+                <span class="matrix-cell">3</span><span class="matrix-cell">2</span>
+                <span class="matrix-cell">5</span><span class="matrix-cell">7</span>
+              </div>
+              <div class="matrix-bracket-r"></div>
+            </div>
+            <span class="text-forest-400 text-xl">×</span>
+            <div class="matrix-display">
+              <div class="matrix-bracket-l"></div>
+              <div class="grid grid-cols-1 gap-3 px-4">
+                <span class="matrix-cell">7</span>
+                <span class="matrix-cell">14</span>
+              </div>
+              <div class="matrix-bracket-r"></div>
+            </div>
+            <span class="text-forest-400 text-xl">=</span>
+            <div class="flex flex-col gap-2 text-forest-300">
+              <div class="bg-forest-800/50 rounded-lg px-4 py-2 border border-forest-700/30">
+                3×7 + 2×14 = 21+28 = <span class="text-forest-300 font-semibold">49 mod 26 = <span class="text-white">23 → X</span></span>
+              </div>
+              <div class="bg-forest-800/50 rounded-lg px-4 py-2 border border-forest-700/30">
+                5×7 + 7×14 = 35+98 = <span class="text-forest-300 font-semibold">133 mod 26 = <span class="text-white">3 → D</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── SECTION: HISTORIAL ─── -->
+    <section id="section-history" class="section-panel hidden">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="font-display text-3xl text-forest-200">Historial de Operaciones</h2>
+          <p class="text-forest-400 text-sm mt-1">Almacenado automáticamente en tu navegador</p>
+        </div>
+        <button onclick="clearHistory()" class="btn-danger">🗑 Borrar historial</button>
+      </div>
+
+      <div id="history-table-wrap" class="card overflow-hidden">
+        <div id="history-empty" class="text-center text-forest-500 py-16 font-mono">
+          No hay operaciones en el historial todavía.
+        </div>
+        <div id="history-table" class="hidden overflow-x-auto"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-forest-800/50 mt-16 py-8 text-center text-forest-600 text-xs font-mono">
+    Simulador del Cifrado de Hill · Herramienta Educativa · Álgebra Lineal 
+    <br>
+    · Johan Arley Cristancho · Fabian David Castillo · Nicolas Caicedo · Jonathan Fernando Bautista
+  </footer>
+
+  <!-- Script principal -->
+  <script src="script.js"></script>
+</body>
+</html>
